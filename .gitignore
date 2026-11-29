@@ -12,3 +12,4 @@ infra/postgres/data/
 infra/media/
 playwright-report/
 test-results/
+.agents/mcp_config.json
