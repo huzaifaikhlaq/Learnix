@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  FAILED
+}
+
+enum FulfillmentStatus {
+  PENDING
+  PROCESSING
+  DONE
+  FAILED
+}
+
+enum WebhookEventStatus {
+  PROCESSED
+  IGNORED
+}
+
+model Order {
+  id                 String       @id @default(uuid()) @db.Uuid
+  userId             String       @db.Uuid
+  courseId           String       @db.Uuid
+  instructorId       String       @db.Uuid
+  amountCents        Int
+  currency           String       @db.Char(3)
+  status             OrderStatus  @default(PENDING)
+  fulfillmentStatus FulfillmentStatus @default(PENDING)
+  checkoutSessionId  String?      @unique @db.VarChar(255)
+  clientRequestId    String       @db.Uuid
+  createdAt          DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @db.Timestamptz(6)
+  payment            Payment?
+  fulfillmentTask    FulfillmentTask?
+
+  @@unique([userId, clientRequestId])
+  @@index([userId, createdAt])
+  @@map("orders")
+}
+
+model Payment {
+  id                    String           @id @default(uuid()) @db.Uuid
+  orderId               String           @unique @db.Uuid
+  stripePaymentIntentId String           @unique @db.VarChar(255)
+  amountCents           Int
+  currency              String           @db.Char(3)
+  paidAt                DateTime         @db.Timestamptz(6)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(6)
+  order                 Order            @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  instructorEarning     InstructorEarning?
+
+  @@map("payments")
+}
+
+model InstructorEarning {
+  id               String   @id @default(uuid()) @db.Uuid
+  paymentId        String   @unique @db.Uuid
+  instructorId     String   @db.Uuid
+  grossCents       Int
+  platformFeeCents Int
+  netCents         Int
+  currency         String   @db.Char(3)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  payment          Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([instructorId, createdAt])
+  @@map("instructor_earnings")
+}
+
+model WebhookEvent {
+  id              String             @id @default(uuid()) @db.Uuid
+  providerEventId String             @unique @db.VarChar(255)
+  type            String             @db.VarChar(128)
+  status          WebhookEventStatus
+  createdAt       DateTime           @default(now()) @db.Timestamptz(6)
+
+  @@map("webhook_events")
+}
+
+model FulfillmentTask {
+  id            String             @id @default(uuid()) @db.Uuid
+  orderId       String             @unique @db.Uuid
+  status        FulfillmentStatus  @default(PENDING)
+  attempts      Int                @default(0)
+  nextAttemptAt DateTime           @default(now()) @db.Timestamptz(6)
+  leaseUntil    DateTime?          @db.Timestamptz(6)
+  lastError     String?            @db.VarChar(512)
+  createdAt     DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @db.Timestamptz(6)
+  order         Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@map("fulfillment_tasks")
+}

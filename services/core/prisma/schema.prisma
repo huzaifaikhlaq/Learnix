@@ -1,0 +1,216 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LessonKind {
+  VIDEO
+  TEXT
+}
+
+enum EnrollmentSource {
+  FREE
+  PAID
+}
+
+enum LiveClassStatus {
+  SCHEDULED
+  ENDED
+  CANCELED
+}
+
+model Course {
+  id           String       @id @default(uuid()) @db.Uuid
+  instructorId String       @db.Uuid
+  title        String       @db.VarChar(160)
+  slug         String       @unique @db.VarChar(180)
+  description  String       @db.Text
+  thumbnailUrl String?      @db.VarChar(2048)
+  priceCents   Int          @default(0)
+  currency     String       @default("USD") @db.Char(3)
+  status       CourseStatus @default(DRAFT)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(6)
+  sections     Section[]
+  enrollments  Enrollment[]
+  quizzes      Quiz[]
+  liveClasses  LiveClass[]
+
+  @@index([status, instructorId])
+  @@map("courses")
+}
+
+model Section {
+  id        String   @id @default(uuid()) @db.Uuid
+  courseId  String   @db.Uuid
+  title     String   @db.VarChar(160)
+  position  Int
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+
+  @@unique([courseId, position])
+  @@map("sections")
+}
+
+model Lesson {
+  id           String          @id @default(uuid()) @db.Uuid
+  sectionId    String          @db.Uuid
+  title        String          @db.VarChar(160)
+  position     Int
+  kind         LessonKind
+  body         String?         @db.Text
+  mediaAssetId String?         @db.Uuid
+  required     Boolean         @default(true)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(6)
+  section      Section         @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  progress     LessonProgress[]
+
+  @@unique([sectionId, position])
+  @@map("lessons")
+}
+
+model Enrollment {
+  id             String           @id @default(uuid()) @db.Uuid
+  userId         String           @db.Uuid
+  courseId       String           @db.Uuid
+  source         EnrollmentSource
+  billingOrderId String?          @unique @db.Uuid
+  enrolledAt     DateTime         @default(now()) @db.Timestamptz(6)
+  course         Course           @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  progress       LessonProgress[]
+  quizAttempts   QuizAttempt[]
+  certificate    Certificate?
+
+  @@unique([userId, courseId])
+  @@index([courseId, enrolledAt])
+  @@map("enrollments")
+}
+
+model LessonProgress {
+  id           String     @id @default(uuid()) @db.Uuid
+  enrollmentId String     @db.Uuid
+  lessonId     String     @db.Uuid
+  completedAt  DateTime?  @db.Timestamptz(6)
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson       Lesson     @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+
+  @@unique([enrollmentId, lessonId])
+  @@map("lesson_progress")
+}
+
+model Quiz {
+  id         String     @id @default(uuid()) @db.Uuid
+  courseId   String     @db.Uuid
+  title      String     @db.VarChar(160)
+  passPercent Int       @default(70)
+  required   Boolean    @default(true)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz(6)
+  course     Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  questions  Question[]
+  attempts   QuizAttempt[]
+
+  @@index([courseId])
+  @@map("quizzes")
+}
+
+model Question {
+  id        String       @id @default(uuid()) @db.Uuid
+  quizId    String       @db.Uuid
+  text      String       @db.Text
+  position  Int
+  points    Int
+  quiz      Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  options   Option[]
+  answers   QuizAnswer[]
+
+  @@unique([quizId, position])
+  @@map("questions")
+}
+
+model Option {
+  id              String       @id @default(uuid()) @db.Uuid
+  questionId      String       @db.Uuid
+  text            String       @db.Text
+  isCorrect       Boolean      @default(false)
+  question        Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedAnswers QuizAnswer[] @relation("SelectedOption")
+
+  @@index([questionId])
+  @@map("options")
+}
+
+model QuizAttempt {
+  id              String       @id @default(uuid()) @db.Uuid
+  quizId          String       @db.Uuid
+  enrollmentId    String       @db.Uuid
+  clientAttemptId String       @db.Uuid
+  scorePoints     Int
+  maxPoints       Int
+  percent         Int
+  passed          Boolean
+  submittedAt     DateTime     @default(now()) @db.Timestamptz(6)
+  quiz            Quiz         @relation(fields: [quizId], references: [id], onDelete: Restrict)
+  enrollment      Enrollment   @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  answers         QuizAnswer[]
+
+  @@unique([enrollmentId, quizId, clientAttemptId])
+  @@index([quizId, submittedAt])
+  @@map("quiz_attempts")
+}
+
+model QuizAnswer {
+  id               String      @id @default(uuid()) @db.Uuid
+  attemptId        String      @db.Uuid
+  questionId       String      @db.Uuid
+  selectedOptionId String      @db.Uuid
+  awardedPoints    Int
+  attempt          QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question         Question    @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  selectedOption   Option      @relation("SelectedOption", fields: [selectedOptionId], references: [id], onDelete: Restrict)
+
+  @@unique([attemptId, questionId])
+  @@map("quiz_answers")
+}
+
+model LiveClass {
+  id        String          @id @default(uuid()) @db.Uuid
+  courseId  String          @db.Uuid
+  title     String          @db.VarChar(160)
+  startsAt  DateTime        @db.Timestamptz(6)
+  endsAt    DateTime        @db.Timestamptz(6)
+  roomName  String          @unique @db.VarChar(128)
+  status    LiveClassStatus @default(SCHEDULED)
+  createdAt DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime        @updatedAt @db.Timestamptz(6)
+  course    Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, startsAt])
+  @@map("live_classes")
+}
+
+model Certificate {
+  id               String     @id @default(uuid()) @db.Uuid
+  enrollmentId     String     @unique @db.Uuid
+  verificationCode String     @unique @db.VarChar(64)
+  studentName      String     @db.VarChar(80)
+  courseTitle      String     @db.VarChar(160)
+  issuedAt         DateTime   @default(now()) @db.Timestamptz(6)
+  enrollment       Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+
+  @@map("certificates")
+}

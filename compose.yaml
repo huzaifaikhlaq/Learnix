@@ -1,0 +1,181 @@
+name: learnix
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: $POSTGRES_USER
+      POSTGRES_PASSWORD: $POSTGRES_ADMIN_PASSWORD
+      POSTGRES_DB: $POSTGRES_DB
+      IDENTITY_DB_PASSWORD: $IDENTITY_DB_PASSWORD
+      CORE_DB_PASSWORD: $CORE_DB_PASSWORD
+      MEDIA_DB_PASSWORD: $MEDIA_DB_PASSWORD
+      BILLING_DB_PASSWORD: $BILLING_DB_PASSWORD
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  identity:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_PACKAGE: "@learnix/identity"
+    environment:
+      NODE_ENV: $NODE_ENV
+      PORT: 8000
+      APP_URL: $APP_URL
+      DATABASE_URL: postgresql://identity_user:$IDENTITY_DB_PASSWORD@postgres:5432/learnix_identity?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_PRIVATE_KEY: $JWT_PRIVATE_KEY
+      JWT_PUBLIC_KEY: $JWT_PUBLIC_KEY
+      JWT_ISSUER: $JWT_ISSUER
+      JWT_ACCESS_AUDIENCE: $JWT_ACCESS_AUDIENCE
+      JWT_REFRESH_AUDIENCE: $JWT_REFRESH_AUDIENCE
+      ACCESS_TTL_SECONDS: $ACCESS_TTL_SECONDS
+      REFRESH_TTL_SECONDS: $REFRESH_TTL_SECONDS
+      BFF_SERVICE_KEY: $BFF_SERVICE_KEY
+      CORE_SERVICE_KEY: $CORE_SERVICE_KEY
+      MEDIA_SERVICE_KEY: $MEDIA_SERVICE_KEY
+      BILLING_SERVICE_KEY: $BILLING_SERVICE_KEY
+      INITIAL_ADMIN_EMAIL: $INITIAL_ADMIN_EMAIL
+      INITIAL_ADMIN_NAME: $INITIAL_ADMIN_NAME
+      INITIAL_ADMIN_PASSWORD: $INITIAL_ADMIN_PASSWORD
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  core:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_PACKAGE: "@learnix/core"
+    environment:
+      NODE_ENV: $NODE_ENV
+      PORT: 8001
+      DATABASE_URL: postgresql://core_user:$CORE_DB_PASSWORD@postgres:5432/learnix_core?schema=public
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8001/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  media:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_PACKAGE: "@learnix/media"
+    environment:
+      NODE_ENV: $NODE_ENV
+      PORT: 8002
+      DATABASE_URL: postgresql://media_user:$MEDIA_DB_PASSWORD@postgres:5432/learnix_media?schema=public
+      REDIS_URL: redis://redis:6379
+      MEDIA_STORAGE: $MEDIA_STORAGE
+      MEDIA_PUBLIC_URL: $MEDIA_PUBLIC_URL
+      LOCAL_MEDIA_DIR: $LOCAL_MEDIA_DIR
+      LOCAL_SIGNING_SECRET: $LOCAL_SIGNING_SECRET
+      MAX_UPLOAD_BYTES: $MAX_UPLOAD_BYTES
+    volumes:
+      - media_data:/var/lib/learnix/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8002/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  billing:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_PACKAGE: "@learnix/billing"
+    environment:
+      NODE_ENV: $NODE_ENV
+      PORT: 8003
+      DATABASE_URL: postgresql://billing_user:$BILLING_DB_PASSWORD@postgres:5432/learnix_billing?schema=public
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8003/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./infra/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/nginx/proxy_params:/etc/nginx/conf.d/proxy_params:ro
+    depends_on:
+      identity:
+        condition: service_healthy
+      core:
+        condition: service_healthy
+      media:
+        condition: service_healthy
+      billing:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  media_data:

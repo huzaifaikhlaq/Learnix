@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AssetStatus {
+  AWAITING_UPLOAD
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum ProcessingJobStatus {
+  PENDING
+  QUEUED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+}
+
+model VideoAsset {
+  id              String       @id @default(uuid()) @db.Uuid
+  lessonId        String       @db.Uuid
+  instructorId    String       @db.Uuid
+  courseId        String       @db.Uuid
+  sourceKey       String       @unique @db.VarChar(512)
+  status          AssetStatus  @default(AWAITING_UPLOAD)
+  mimeType        String       @db.VarChar(127)
+  sizeBytes       BigInt
+  durationSeconds Float?
+  hlsPrefix       String?      @db.VarChar(512)
+  errorCode       String?      @db.VarChar(80)
+  createdAt       DateTime     @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime     @updatedAt @db.Timestamptz(6)
+  uploadSessions  UploadSession[]
+  processingJobs ProcessingJob[]
+
+  @@index([lessonId, status])
+  @@index([courseId])
+  @@map("video_assets")
+}
+
+model UploadSession {
+  id               String     @id @default(uuid()) @db.Uuid
+  assetId          String     @db.Uuid
+  expiresAt        DateTime   @db.Timestamptz(6)
+  completedAt      DateTime?  @db.Timestamptz(6)
+  uploadTokenHash  String?    @db.Char(64)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(6)
+  asset            VideoAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, expiresAt])
+  @@map("upload_sessions")
+}
+
+model ProcessingJob {
+  id          String             @id @default(uuid()) @db.Uuid
+  assetId     String             @db.Uuid
+  jobKey      String             @unique @db.VarChar(128)
+  status      ProcessingJobStatus @default(PENDING)
+  attempts    Int                @default(0)
+  lastError   String?            @db.VarChar(512)
+  createdAt   DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(6)
+  asset       VideoAsset         @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("processing_jobs")
+}

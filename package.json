@@ -1,0 +1,30 @@
+{
+  "name": "learnix",
+  "private": true,
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=22.16.0 <23",
+    "pnpm": ">=11.22.0"
+  },
+  "scripts": {
+    "env:init": "node scripts/init-local-env.mjs",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm --filter @learnix/contracts build && pnpm --filter @learnix/service-kit build && pnpm --filter @learnix/identity typecheck && pnpm --filter @learnix/core typecheck && pnpm --filter @learnix/media typecheck && pnpm --filter @learnix/billing typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r --if-present test",
+    "openapi:check": "node scripts/check-openapi.mjs",
+    "db:generate": "node scripts/db-generate.mjs",
+    "db:migration:generate": "node scripts/generate-initial-migrations.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:seed": "docker compose exec -T identity pnpm --filter @learnix/identity db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.15.0",
+    "globals": "17.13.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.2",
+    "yaml": "2.8.1"
+  }
+}

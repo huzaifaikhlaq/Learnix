@@ -1,0 +1,14 @@
+node_modules/
+**/node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+services/*/generated/
+services/*/prisma/generated/
+infra/postgres/data/
+infra/media/
+playwright-report/
+test-results/
