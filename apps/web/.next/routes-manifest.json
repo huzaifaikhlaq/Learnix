@@ -1,0 +1,427 @@
+{
+  "version": 3,
+  "pages404": true,
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "dynamicRoutes": [
+    {
+      "page": "/api/v1/admin/courses/[id]/unpublish",
+      "regex": "^/api/v1/admin/courses/([^/]+?)/unpublish(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/v1/admin/courses/(?<nxtPid>[^/]+?)/unpublish(?:/)?$"
+    },
+    {
+      "page": "/api/v1/admin/users/[id]",
+      "regex": "^/api/v1/admin/users/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/v1/admin/users/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/v1/billing/orders/[id]",
+      "regex": "^/api/v1/billing/orders/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/v1/billing/orders/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/v1/certificates/verify/[code]",
+      "regex": "^/api/v1/certificates/verify/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPcode": "nxtPcode"
+      },
+      "namedRegex": "^/api/v1/certificates/verify/(?<nxtPcode>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/v1/certificates/[id]/pdf",
+      "regex": "^/api/v1/certificates/([^/]+?)/pdf(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/v1/certificates/(?<nxtPid>[^/]+?)/pdf(?:/)?$"
+    },
+    {
+      "page": "/api/v1/courses/[courseId]",
+      "regex": "^/api/v1/courses/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/v1/courses/(?<nxtPcourseId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/v1/courses/[courseId]/certificate",
+      "regex": "^/api/v1/courses/([^/]+?)/certificate(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/v1/courses/(?<nxtPcourseId>[^/]+?)/certificate(?:/)?$"
+    },
+    {
+      "page": "/api/v1/courses/[courseId]/enroll",
+      "regex": "^/api/v1/courses/([^/]+?)/enroll(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/v1/courses/(?<nxtPcourseId>[^/]+?)/enroll(?:/)?$"
+    },
+    {
+      "page": "/api/v1/courses/[courseId]/learning",
+      "regex": "^/api/v1/courses/([^/]+?)/learning(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/v1/courses/(?<nxtPcourseId>[^/]+?)/learning(?:/)?$"
+    },
+    {
+      "page": "/api/v1/courses/[courseId]/live-classes",
+      "regex": "^/api/v1/courses/([^/]+?)/live\\-classes(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/v1/courses/(?<nxtPcourseId>[^/]+?)/live\\-classes(?:/)?$"
+    },
+    {
+      "page": "/api/v1/courses/[courseId]/publish",
+      "regex": "^/api/v1/courses/([^/]+?)/publish(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/v1/courses/(?<nxtPcourseId>[^/]+?)/publish(?:/)?$"
+    },
+    {
+      "page": "/api/v1/courses/[courseId]/quizzes",
+      "regex": "^/api/v1/courses/([^/]+?)/quizzes(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/v1/courses/(?<nxtPcourseId>[^/]+?)/quizzes(?:/)?$"
+    },
+    {
+      "page": "/api/v1/courses/[courseId]/sections",
+      "regex": "^/api/v1/courses/([^/]+?)/sections(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/api/v1/courses/(?<nxtPcourseId>[^/]+?)/sections(?:/)?$"
+    },
+    {
+      "page": "/api/v1/lessons/[lessonId]",
+      "regex": "^/api/v1/lessons/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPlessonId": "nxtPlessonId"
+      },
+      "namedRegex": "^/api/v1/lessons/(?<nxtPlessonId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/v1/lessons/[lessonId]/progress",
+      "regex": "^/api/v1/lessons/([^/]+?)/progress(?:/)?$",
+      "routeKeys": {
+        "nxtPlessonId": "nxtPlessonId"
+      },
+      "namedRegex": "^/api/v1/lessons/(?<nxtPlessonId>[^/]+?)/progress(?:/)?$"
+    },
+    {
+      "page": "/api/v1/live-classes/[classId]/end",
+      "regex": "^/api/v1/live\\-classes/([^/]+?)/end(?:/)?$",
+      "routeKeys": {
+        "nxtPclassId": "nxtPclassId"
+      },
+      "namedRegex": "^/api/v1/live\\-classes/(?<nxtPclassId>[^/]+?)/end(?:/)?$"
+    },
+    {
+      "page": "/api/v1/live-classes/[classId]/token",
+      "regex": "^/api/v1/live\\-classes/([^/]+?)/token(?:/)?$",
+      "routeKeys": {
+        "nxtPclassId": "nxtPclassId"
+      },
+      "namedRegex": "^/api/v1/live\\-classes/(?<nxtPclassId>[^/]+?)/token(?:/)?$"
+    },
+    {
+      "page": "/api/v1/media/assets/[assetId]",
+      "regex": "^/api/v1/media/assets/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPassetId": "nxtPassetId"
+      },
+      "namedRegex": "^/api/v1/media/assets/(?<nxtPassetId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/v1/media/assets/[assetId]/manifest",
+      "regex": "^/api/v1/media/assets/([^/]+?)/manifest(?:/)?$",
+      "routeKeys": {
+        "nxtPassetId": "nxtPassetId"
+      },
+      "namedRegex": "^/api/v1/media/assets/(?<nxtPassetId>[^/]+?)/manifest(?:/)?$"
+    },
+    {
+      "page": "/api/v1/media/assets/[assetId]/playback",
+      "regex": "^/api/v1/media/assets/([^/]+?)/playback(?:/)?$",
+      "routeKeys": {
+        "nxtPassetId": "nxtPassetId"
+      },
+      "namedRegex": "^/api/v1/media/assets/(?<nxtPassetId>[^/]+?)/playback(?:/)?$"
+    },
+    {
+      "page": "/api/v1/media/uploads/[assetId]/complete",
+      "regex": "^/api/v1/media/uploads/([^/]+?)/complete(?:/)?$",
+      "routeKeys": {
+        "nxtPassetId": "nxtPassetId"
+      },
+      "namedRegex": "^/api/v1/media/uploads/(?<nxtPassetId>[^/]+?)/complete(?:/)?$"
+    },
+    {
+      "page": "/api/v1/quizzes/[quizId]",
+      "regex": "^/api/v1/quizzes/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPquizId": "nxtPquizId"
+      },
+      "namedRegex": "^/api/v1/quizzes/(?<nxtPquizId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/v1/quizzes/[quizId]/attempts",
+      "regex": "^/api/v1/quizzes/([^/]+?)/attempts(?:/)?$",
+      "routeKeys": {
+        "nxtPquizId": "nxtPquizId"
+      },
+      "namedRegex": "^/api/v1/quizzes/(?<nxtPquizId>[^/]+?)/attempts(?:/)?$"
+    },
+    {
+      "page": "/api/v1/sections/[sectionId]",
+      "regex": "^/api/v1/sections/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPsectionId": "nxtPsectionId"
+      },
+      "namedRegex": "^/api/v1/sections/(?<nxtPsectionId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/api/v1/sections/[sectionId]/lessons",
+      "regex": "^/api/v1/sections/([^/]+?)/lessons(?:/)?$",
+      "routeKeys": {
+        "nxtPsectionId": "nxtPsectionId"
+      },
+      "namedRegex": "^/api/v1/sections/(?<nxtPsectionId>[^/]+?)/lessons(?:/)?$"
+    },
+    {
+      "page": "/courses/[id]",
+      "regex": "^/courses/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/courses/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/instructor/courses/[id]/edit",
+      "regex": "^/instructor/courses/([^/]+?)/edit(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/instructor/courses/(?<nxtPid>[^/]+?)/edit(?:/)?$"
+    },
+    {
+      "page": "/learn/[courseId]",
+      "regex": "^/learn/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId"
+      },
+      "namedRegex": "^/learn/(?<nxtPcourseId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/learn/[courseId]/quiz/[quizId]",
+      "regex": "^/learn/([^/]+?)/quiz/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPcourseId": "nxtPcourseId",
+        "nxtPquizId": "nxtPquizId"
+      },
+      "namedRegex": "^/learn/(?<nxtPcourseId>[^/]+?)/quiz/(?<nxtPquizId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/live/[classId]",
+      "regex": "^/live/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPclassId": "nxtPclassId"
+      },
+      "namedRegex": "^/live/(?<nxtPclassId>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/student/certificates/[id]",
+      "regex": "^/student/certificates/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/student/certificates/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/verify/[code]",
+      "regex": "^/verify/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPcode": "nxtPcode"
+      },
+      "namedRegex": "^/verify/(?<nxtPcode>[^/]+?)(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/account",
+      "regex": "^/account(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/account(?:/)?$"
+    },
+    {
+      "page": "/admin",
+      "regex": "^/admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/admin/courses",
+      "regex": "^/admin/courses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/courses(?:/)?$"
+    },
+    {
+      "page": "/admin/orders",
+      "regex": "^/admin/orders(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/orders(?:/)?$"
+    },
+    {
+      "page": "/admin/users",
+      "regex": "^/admin/users(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/users(?:/)?$"
+    },
+    {
+      "page": "/checkout/cancel",
+      "regex": "^/checkout/cancel(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/checkout/cancel(?:/)?$"
+    },
+    {
+      "page": "/checkout/success",
+      "regex": "^/checkout/success(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/checkout/success(?:/)?$"
+    },
+    {
+      "page": "/courses",
+      "regex": "^/courses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/courses(?:/)?$"
+    },
+    {
+      "page": "/forbidden",
+      "regex": "^/forbidden(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/forbidden(?:/)?$"
+    },
+    {
+      "page": "/instructor",
+      "regex": "^/instructor(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/instructor(?:/)?$"
+    },
+    {
+      "page": "/instructor/classes",
+      "regex": "^/instructor/classes(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/instructor/classes(?:/)?$"
+    },
+    {
+      "page": "/instructor/courses",
+      "regex": "^/instructor/courses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/instructor/courses(?:/)?$"
+    },
+    {
+      "page": "/instructor/courses/new",
+      "regex": "^/instructor/courses/new(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/instructor/courses/new(?:/)?$"
+    },
+    {
+      "page": "/instructor/earnings",
+      "regex": "^/instructor/earnings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/instructor/earnings(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/register",
+      "regex": "^/register(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/register(?:/)?$"
+    },
+    {
+      "page": "/student",
+      "regex": "^/student(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/student(?:/)?$"
+    },
+    {
+      "page": "/student/certificates",
+      "regex": "^/student/certificates(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/student/certificates(?:/)?$"
+    },
+    {
+      "page": "/student/courses",
+      "regex": "^/student/courses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/student/courses(?:/)?$"
+    },
+    {
+      "page": "/student/orders",
+      "regex": "^/student/orders(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/student/orders(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "RSC",
+    "varyHeader": "RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch",
+    "prefetchHeader": "Next-Router-Prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSuffix": ".prefetch.rsc",
+    "prefetchSegmentHeader": "Next-Router-Segment-Prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments"
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  },
+  "rewrites": []
+}
