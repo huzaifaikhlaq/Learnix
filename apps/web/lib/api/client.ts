@@ -82,7 +82,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
       method,
       credentials: 'same-origin',
       headers,
-      body,
+      ...(body !== undefined ? { body } : {}),
       cache: 'no-store',
       ...(options.signal ? { signal: options.signal } : {}),
     });

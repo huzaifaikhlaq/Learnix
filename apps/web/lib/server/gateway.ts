@@ -185,7 +185,7 @@ export async function callGateway(
     const upstream = await fetch(`${gatewayUrl}${targetPath}`, {
       method,
       headers,
-      body: bodyString,
+      ...(bodyString !== undefined ? { body: bodyString } : {}),
       cache: 'no-store',
       signal: controller.signal,
     });
