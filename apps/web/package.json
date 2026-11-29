@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "node -e \"const fs=require('fs'),cp=require('child_process');const args=fs.existsSync('../../.env')?['--env-file=../../.env','node_modules/next/dist/bin/next','start','-p','3000']:['node_modules/next/dist/bin/next','start','-p','3000'];cp.spawn(process.execPath,args,{stdio:'inherit'}).on('exit',c=>process.exit(c??0));\"",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "dependencies": {
     "@hookform/resolvers": "5.0.1",
