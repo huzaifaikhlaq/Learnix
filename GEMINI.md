@@ -1,0 +1,2 @@
+# Learnix — Antigravity manual entry point
+Read `AGENTS.md` and `.agents/rules/learnix.md` first. Follow `docs/FRONTEND.md`, `docs/API_CONTRACT.md`, and `docs/IMPLEMENTATION_PLAN.md`. Work only inside `apps/web/`; Codex owns shared contracts and business services. This file is a manual compatibility entry point, not a claim of automatic discovery. Use the actual workspace rule in `.agents/rules/` and shared skills in `.agents/skills/`.
