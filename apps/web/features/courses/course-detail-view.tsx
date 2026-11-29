@@ -264,7 +264,6 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
           <div className="bg-surface text-on-surface rounded-md border border-border-muted overflow-hidden flex flex-col">
             <div className="aspect-video w-full bg-sage/30 relative border-b border-border-muted flex items-center justify-center">
               {course.thumbnailUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={course.thumbnailUrl}
                   alt={course.title}
