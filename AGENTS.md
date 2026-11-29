@@ -16,3 +16,36 @@ Codex: services/, workers/, packages/contracts/, infra/, root workspace/lockfile
 
 ## Workflow
 1. Inspect actual repo and git status. Identify relevant doc and skill. 2. Make smallest working vertical slice. 3. Verify with real requests or tests. 4. Record changes, checks, risks and unverified integrations. 5. Commit only owned files if instructed. Prefer a working demo over unneeded abstractions.
+
+
+## Mandatory Engineering Guidelines
+
+Before writing, modifying, reviewing, debugging, or
+refactoring code, read and apply:
+
+`.agents/skills/karpathy-guidelines/SKILL.md`
+
+Apply these principles alongside the relevant Learnix
+domain-specific skills.
+
+### Engineering expectations
+
+- Inspect the existing implementation before making changes.
+- Identify assumptions, risks, and affected service boundaries.
+- Implement the simplest solution that meets the requirements.
+- Never invent features, APIs, database fields, or business rules.
+- Avoid unnecessary abstractions and unrelated refactoring.
+- Every changed line must relate to the requested task.
+- Define verifiable acceptance criteria before implementation.
+- Run relevant tests, lint, typecheck, and build checks.
+- Report actual results, unresolved issues, and limitations.
+
+### Instruction precedence
+
+Karpathy guidelines supplement Learnix's existing rules.
+
+They must not override approved architecture, API contracts,
+security requirements, database ownership, or agent ownership
+boundaries.
+
+For trivial changes, avoid unnecessary planning overhead.
