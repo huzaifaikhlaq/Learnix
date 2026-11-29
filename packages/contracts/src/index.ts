@@ -151,11 +151,12 @@ export const CertificateSchema = z.object({
 export type Certificate = z.infer<typeof CertificateSchema>;
 
 export const ErrorCodeSchema = z.string().regex(/^[A-Z][A-Z0-9_]*$/);
+export const RequestIdSchema = z.string().min(1).max(64);
 export const ErrorBodySchema = z.object({
   code: ErrorCodeSchema,
   message: z.string(),
   details: z.unknown().optional(),
-  requestId: UuidSchema,
+  requestId: RequestIdSchema,
 });
 export const ErrorEnvelopeSchema = z.object({ error: ErrorBodySchema });
 export const DataEnvelopeSchema = <T extends z.ZodTypeAny>(dataSchema: T) =>

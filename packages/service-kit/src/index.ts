@@ -21,6 +21,7 @@ export class HttpError extends Error {
 }
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       requestId: string;
@@ -28,7 +29,7 @@ declare global {
   }
 }
 
-const requestIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const requestIdPattern = /^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
 
 export function createApiApp(): Express {
   const app = express();
@@ -37,6 +38,7 @@ export function createApiApp(): Express {
     const incoming = req.header('x-request-id');
     req.requestId = incoming && requestIdPattern.test(incoming) ? incoming : randomUUID();
     res.setHeader('X-Request-Id', req.requestId);
+    res.setHeader('Cache-Control', 'private, no-store');
     next();
   });
   app.use(express.json({ limit: '1mb', type: 'application/json' }));
@@ -78,6 +80,7 @@ export function addFinalErrorHandlers(app: Express): void {
   });
 
   const errorHandler: ErrorRequestHandler = (error: unknown, req, res, _next) => {
+    void _next;
     let status = 500;
     let code = 'INTERNAL_ERROR';
     let message = 'An unexpected error occurred.';

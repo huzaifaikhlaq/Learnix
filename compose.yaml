@@ -1,5 +1,9 @@
 name: learnix
 
+x-backend-build: &backend-build
+  context: .
+  dockerfile: Dockerfile
+
 services:
   postgres:
     image: postgres:17-alpine
@@ -35,11 +39,10 @@ services:
     restart: unless-stopped
 
   identity:
+    image: learnix-identity:local
     build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_PACKAGE: "@learnix/identity"
+      <<: *backend-build
+      target: identity
     environment:
       NODE_ENV: $NODE_ENV
       PORT: 8000
@@ -74,16 +77,27 @@ services:
     restart: unless-stopped
 
   core:
+    image: learnix-core:local
     build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_PACKAGE: "@learnix/core"
+      <<: *backend-build
+      target: core
     environment:
       NODE_ENV: $NODE_ENV
       PORT: 8001
       DATABASE_URL: postgresql://core_user:$CORE_DB_PASSWORD@postgres:5432/learnix_core?schema=public
       REDIS_URL: redis://redis:6379
+      IDENTITY_API_URL: http://identity:8000
+      MEDIA_API_URL: http://media:8002
+      JWT_PUBLIC_KEY: $JWT_PUBLIC_KEY
+      JWT_ISSUER: $JWT_ISSUER
+      JWT_ACCESS_AUDIENCE: $JWT_ACCESS_AUDIENCE
+      BFF_SERVICE_KEY: $BFF_SERVICE_KEY
+      CORE_SERVICE_KEY: $CORE_SERVICE_KEY
+      MEDIA_SERVICE_KEY: $MEDIA_SERVICE_KEY
+      BILLING_SERVICE_KEY: $BILLING_SERVICE_KEY
+      LIVEKIT_URL: $LIVEKIT_URL
+      LIVEKIT_API_KEY: $LIVEKIT_API_KEY
+      LIVEKIT_API_SECRET: $LIVEKIT_API_SECRET
     depends_on:
       postgres:
         condition: service_healthy
@@ -98,11 +112,10 @@ services:
     restart: unless-stopped
 
   media:
+    image: learnix-media:local
     build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_PACKAGE: "@learnix/media"
+      <<: *backend-build
+      target: media
     environment:
       NODE_ENV: $NODE_ENV
       PORT: 8002
@@ -113,6 +126,22 @@ services:
       LOCAL_MEDIA_DIR: $LOCAL_MEDIA_DIR
       LOCAL_SIGNING_SECRET: $LOCAL_SIGNING_SECRET
       MAX_UPLOAD_BYTES: $MAX_UPLOAD_BYTES
+      IDENTITY_API_URL: http://identity:8000
+      CORE_API_URL: http://core:8001
+      JWT_PUBLIC_KEY: $JWT_PUBLIC_KEY
+      JWT_ISSUER: $JWT_ISSUER
+      JWT_ACCESS_AUDIENCE: $JWT_ACCESS_AUDIENCE
+      BFF_SERVICE_KEY: $BFF_SERVICE_KEY
+      CORE_SERVICE_KEY: $CORE_SERVICE_KEY
+      MEDIA_SERVICE_KEY: $MEDIA_SERVICE_KEY
+      APP_URL: $APP_URL
+      AWS_REGION: $AWS_REGION
+      AWS_ACCESS_KEY_ID: $AWS_ACCESS_KEY_ID
+      AWS_SECRET_ACCESS_KEY: $AWS_SECRET_ACCESS_KEY
+      S3_BUCKET: $S3_BUCKET
+      CLOUDFRONT_URL: $CLOUDFRONT_URL
+      CLOUDFRONT_KEY_PAIR_ID: $CLOUDFRONT_KEY_PAIR_ID
+      CLOUDFRONT_PRIVATE_KEY: $CLOUDFRONT_PRIVATE_KEY
     volumes:
       - media_data:/var/lib/learnix/media
     depends_on:
@@ -129,16 +158,26 @@ services:
     restart: unless-stopped
 
   billing:
+    image: learnix-billing:local
     build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        SERVICE_PACKAGE: "@learnix/billing"
+      <<: *backend-build
+      target: billing
     environment:
       NODE_ENV: $NODE_ENV
       PORT: 8003
       DATABASE_URL: postgresql://billing_user:$BILLING_DB_PASSWORD@postgres:5432/learnix_billing?schema=public
       REDIS_URL: redis://redis:6379
+      IDENTITY_API_URL: http://identity:8000
+      CORE_API_URL: http://core:8001
+      JWT_PUBLIC_KEY: $JWT_PUBLIC_KEY
+      JWT_ISSUER: $JWT_ISSUER
+      JWT_ACCESS_AUDIENCE: $JWT_ACCESS_AUDIENCE
+      BFF_SERVICE_KEY: $BFF_SERVICE_KEY
+      BILLING_SERVICE_KEY: $BILLING_SERVICE_KEY
+      APP_URL: $APP_URL
+      STRIPE_SECRET_KEY: $STRIPE_SECRET_KEY
+      STRIPE_WEBHOOK_SECRET: $STRIPE_WEBHOOK_SECRET
+      INSTRUCTOR_SHARE_PERCENT: $INSTRUCTOR_SHARE_PERCENT
     depends_on:
       postgres:
         condition: service_healthy

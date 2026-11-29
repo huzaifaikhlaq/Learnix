@@ -70,6 +70,7 @@ type RequestIdentity = {
 };
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       identity?: RequestIdentity;
@@ -433,9 +434,11 @@ export function createIdentityApp(deps: IdentityDependencies): Express {
           deps,
           newRefreshId,
         );
+        // Release the one-active-token index, insert the replacement, then set
+        // its foreign-key link. The whole sequence remains under the session lock.
         await tx.refreshToken.update({
           where: { id: storedToken.id },
-          data: { usedAt: now, replacedById: newRefreshId },
+          data: { usedAt: now },
         });
         await tx.refreshToken.create({
           data: {
@@ -444,6 +447,10 @@ export function createIdentityApp(deps: IdentityDependencies): Express {
             tokenHash: hashToken(tokens.refresh.token),
             expiresAt: session.expiresAt,
           },
+        });
+        await tx.refreshToken.update({
+          where: { id: storedToken.id },
+          data: { replacedById: newRefreshId },
         });
         rotated = tokenEnvelope(
           session.user,

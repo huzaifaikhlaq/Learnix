@@ -8,7 +8,6 @@
     "start": "node dist/server.js",
     "dev": "node --env-file=../../.env --import tsx --watch src/server.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run",
     "prisma:generate": "prisma generate --schema prisma/schema.prisma",
     "db:migrate": "prisma migrate deploy --schema prisma/schema.prisma"
   },

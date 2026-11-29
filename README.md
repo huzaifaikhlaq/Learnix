@@ -1,29 +1,42 @@
-# Learnix — V2 engineering starter pack
+# Learnix V2
 
-Architecture and implementation specification, not an implemented application. Deadline: 30 November 2026. Extract at the root of a new Learnix repository. Do not overwrite existing files without reviewing differences.
+Learnix is a pnpm monorepo with a Next.js BFF owned by Antigravity, an Nginx API gateway, and four Node.js/Express/TypeScript services. Identity, Core, Media, and Billing each own a separate PostgreSQL database and Prisma migration history. Redis is shared for service runtime work and BullMQ.
 
-## Start here
-1. Read `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/API_CONTRACT.md`, `docs/DATABASE_SCHEMA.md` and `docs/IMPLEMENTATION_PLAN.md`.
-2. Open Codex at the repo root; use the foundation prompt in `prompts/CODEX.md`. Commit its scaffold and contract fixtures before starting parallel UI work.
-3. Open Antigravity at the same root (ideally separate git worktree); use `prompts/ANTIGRAVITY.md`. Both agents can discover `.agents/skills/`; Antigravity also has a workspace rule.
-4. Merge only after checks pass. Run the local demo before spending time on deployment.
+The current backend foundation includes all four service health endpoints, the local Compose network, isolated databases and roles, the explicit Nginx route allowlist, shared Zod contracts, a v1 OpenAPI document, and the Identity service authentication lifecycle. Core, Media, and Billing currently expose health endpoints only. Their business routes and workers are implemented in later plan phases. No frontend pages or apps/web files are included; Antigravity owns those.
 
-| Reference | Purpose |
-|---|---|
-| docs/PROJECT_REQUIREMENTS.md | Scope and evaluation |
-| docs/ARCHITECTURE.md | Ownership, network and runtime |
-| docs/DATABASE_SCHEMA.md | Data model and constraints |
-| docs/API_CONTRACT.md | Canonical draft endpoint and payload contracts |
-| docs/SECURITY.md | JWT, service auth and abuse controls |
-| docs/JWT_AUTHENTICATION.md | Access/refresh rotation and revocation |
-| docs/NGINX_GATEWAY.md | Routing, public exceptions and isolation |
-| docs/VIDEO_PROCESSING.md | Upload, jobs and HLS |
-| docs/LIVE_CLASSES.md | LiveKit access and room controls |
-| docs/PAYMENTS.md | Stripe and durable fulfillment |
-| docs/FRONTEND.md | Routes, workflows, UX |
-| docs/DEPLOYMENT.md | Compose, Vercel and credential blockers |
-| docs/TESTING.md | Acceptance gates and evidence |
-| docs/IMPLEMENTATION_PLAN.md | Sequencing and agent ownership |
-| docs/DECISIONS.md | Confirmed vs proposed decisions |
+## Local setup
 
-No credentials included. No cloud resources created. No application code, migrations, test results or deployment produced yet. The contract is a human-readable v1 baseline; Codex must generate machine-readable OpenAPI and shared runtime schemas before UI integration.
+Prerequisites: Node.js 22.16+, pnpm 11.22+, and Docker Compose.
+
+    pnpm install --frozen-lockfile
+    pnpm env:init
+    docker compose up -d --build
+    pnpm db:migrate
+
+The env:init command creates an ignored local .env with random development-only database/service secrets and an RS256 keypair. It does not create users or external provider credentials. The init script creates the four databases and least-privilege roles only when PostgreSQL initializes an empty volume. Existing database volumes are preserved; do not use docker compose down -v.
+
+The gateway is bound to 127.0.0.1:8080. PostgreSQL, Redis, and domain service ports are reachable only on the Compose network. Nginx exposes only the documented path allowlist and rejects encoded slash/backslash paths. The local Nginx file includes the scoped Media local-upload route; production gateway configuration must remove local-only routes and terminate TLS at the ingress.
+
+To create a local administrator, set INITIAL_ADMIN_EMAIL, INITIAL_ADMIN_NAME, and INITIAL_ADMIN_PASSWORD (12+ characters) in .env, recreate only Identity to update its environment, then run pnpm db:seed. The seed command is explicit, refuses non-development/non-local databases, and never overwrites an existing password. Public registration always creates a STUDENT.
+
+## Checks
+
+    pnpm openapi:check
+    pnpm typecheck
+    pnpm lint
+    pnpm test
+    pnpm smoke:identity
+
+The smoke:identity command calls the local Nginx gateway and exercises caller-key and Origin rejection, student-only signup, login, access checks, refresh rotation with fixed family expiry, replay revocation, logout, and public denial of internal routes. It creates short-lived synthetic local accounts and removes their rows in a finally cleanup. Run it only against the Compose development database.
+
+## Contracts and operations
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [API contract](docs/API_CONTRACT.md)
+- [OpenAPI 3.1](docs/openapi.yaml)
+- [Database model](docs/DATABASE_SCHEMA.md)
+- [JWT authentication](docs/JWT_AUTHENTICATION.md)
+- [Nginx gateway](docs/NGINX_GATEWAY.md)
+- [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
+
+Run migrations with pnpm db:migrate only after Compose services are up. The command uses prisma migrate deploy against each service's own database and does not reset volumes or migration history.

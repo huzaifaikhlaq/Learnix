@@ -1,0 +1,2188 @@
+openapi: 3.1.0
+info:
+  title: Learnix REST API
+  version: 1.0.0
+  description: >-
+    Machine-readable v1 contract derived from docs/API_CONTRACT.md.
+    Browser business requests are made through the Next.js BFF. Service
+    credentials and token envelopes are server-to-server only. Internal paths
+    are private and are denied by the public Nginx gateway.
+servers:
+  - url: http://localhost:8080
+    description: Local Nginx API gateway
+tags:
+  - name: Identity
+  - name: Core
+  - name: Media
+  - name: Billing
+  - name: Internal
+  - name: Operations
+x-common-errors: &commonErrors
+  '400':
+    $ref: '#/components/responses/BadRequest'
+  '401':
+    $ref: '#/components/responses/Unauthorized'
+  '403':
+    $ref: '#/components/responses/Forbidden'
+  '404':
+    $ref: '#/components/responses/NotFound'
+  '409':
+    $ref: '#/components/responses/Conflict'
+  '422':
+    $ref: '#/components/responses/Unprocessable'
+  '429':
+    $ref: '#/components/responses/RateLimited'
+  '503':
+    $ref: '#/components/responses/Unavailable'
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [Identity]
+      operationId: registerStudent
+      summary: Register a STUDENT account
+      description: Public signup creates STUDENT only and does not create a session.
+      security:
+        - BffService: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/UserCreated'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        <<: *commonErrors
+  /api/v1/auth/login:
+    post:
+      tags: [Identity]
+      operationId: login
+      summary: Create an Identity session
+      description: >-
+        Server-only response. The Next.js BFF removes accessToken and
+        refreshToken before returning JSON to the browser.
+      security:
+        - BffService: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/TokenEnvelope'
+        <<: *commonErrors
+  /api/v1/auth/refresh:
+    post:
+      tags: [Identity]
+      operationId: refreshSession
+      summary: Rotate a refresh token
+      description: The BFF forwards its HTTP-only refresh cookie in this server-only body.
+      security:
+        - BffService: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/TokenEnvelope'
+        <<: *commonErrors
+  /api/v1/auth/me:
+    get:
+      tags: [Identity]
+      operationId: getCurrentUser
+      summary: Read the current active user
+      security:
+        - BffService: []
+          BearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/UserOk'
+        <<: *commonErrors
+  /api/v1/auth/logout:
+    post:
+      tags: [Identity]
+      operationId: logout
+      summary: Revoke the current session family
+      description: Missing or invalid signed tokens are ignored; the BFF clears browser cookies.
+      security:
+        - BffService: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutInput'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+        <<: *commonErrors
+  /api/v1/admin/users:
+    get:
+      tags: [Identity]
+      operationId: listUsers
+      summary: List users for an administrator
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserListOk'
+        <<: *commonErrors
+  /api/v1/admin/users/{id}:
+    patch:
+      tags: [Identity]
+      operationId: updateUser
+      summary: Change a user's role or active status
+      description: Changes revoke all active sessions; the last active administrator is protected.
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserPatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/UserOk'
+        <<: *commonErrors
+  /api/v1/admin/identity-analytics:
+    get:
+      tags: [Identity]
+      operationId: getIdentityAnalytics
+      summary: Read Identity account counts
+      security:
+        - BffService: []
+          BearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/IdentityAnalyticsOk'
+        <<: *commonErrors
+
+  /api/v1/courses:
+    get:
+      tags: [Core]
+      operationId: listCourses
+      summary: List published courses
+      security:
+        - BffService: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/CourseListOk'
+        <<: *commonErrors
+    post:
+      tags: [Core]
+      operationId: createCourse
+      summary: Create an instructor's draft course
+      security:
+        - BffService: []
+          BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseCreateInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/CourseOk'
+        <<: *commonErrors
+  /api/v1/courses/{courseId}:
+    get:
+      tags: [Core]
+      operationId: getCourse
+      summary: Read published course details or authorized preview
+      security:
+        - BffService: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          $ref: '#/components/responses/CourseDetailOk'
+        <<: *commonErrors
+    patch:
+      tags: [Core]
+      operationId: updateCourse
+      summary: Update course metadata
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoursePatchInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/CourseOk'
+        <<: *commonErrors
+  /api/v1/courses/{courseId}/publish:
+    post:
+      tags: [Core]
+      operationId: publishCourse
+      summary: Publish a ready course
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      requestBody:
+        $ref: '#/components/requestBodies/Empty'
+      responses:
+        '200':
+          $ref: '#/components/responses/CourseOk'
+        <<: *commonErrors
+  /api/v1/courses/{courseId}/sections:
+    post:
+      tags: [Core]
+      operationId: createSection
+      summary: Add a course section
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SectionCreateInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+  /api/v1/sections/{sectionId}:
+    patch:
+      tags: [Core]
+      operationId: updateSection
+      summary: Update a section
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SectionPatchInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+    delete:
+      tags: [Core]
+      operationId: deleteSection
+      summary: Delete an empty unpublished section
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SectionId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        <<: *commonErrors
+  /api/v1/sections/{sectionId}/lessons:
+    post:
+      tags: [Core]
+      operationId: createLesson
+      summary: Add a lesson to a section
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonCreateInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+  /api/v1/lessons/{lessonId}:
+    patch:
+      tags: [Core]
+      operationId: updateLesson
+      summary: Update lesson metadata or attach a verified media asset
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonPatchInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+    delete:
+      tags: [Core]
+      operationId: deleteLesson
+      summary: Delete an unused draft lesson
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        <<: *commonErrors
+  /api/v1/courses/{courseId}/enroll:
+    post:
+      tags: [Core]
+      operationId: enrollInFreeCourse
+      summary: Enroll the current student in a free course
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      requestBody:
+        $ref: '#/components/requestBodies/Empty'
+      responses:
+        '201':
+          $ref: '#/components/responses/EnrollmentOk'
+        <<: *commonErrors
+  /api/v1/me/enrollments:
+    get:
+      tags: [Core]
+      operationId: listMyEnrollments
+      summary: List the current student's enrollments
+      security:
+        - BffService: []
+          BearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/EnrollmentListOk'
+        <<: *commonErrors
+  /api/v1/courses/{courseId}/learning:
+    get:
+      tags: [Core]
+      operationId: getLearningState
+      summary: Read course learning state
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          $ref: '#/components/responses/LearningStateOk'
+        <<: *commonErrors
+  /api/v1/lessons/{lessonId}/progress:
+    put:
+      tags: [Core]
+      operationId: updateLessonProgress
+      summary: Mark an enrolled lesson complete
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonProgressInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/EnrollmentOk'
+        <<: *commonErrors
+  /api/v1/courses/{courseId}/quizzes:
+    get:
+      tags: [Core]
+      operationId: listCourseQuizzes
+      summary: List quizzes for an enrolled student or course owner
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          $ref: '#/components/responses/QuizSummaryListOk'
+        <<: *commonErrors
+    post:
+      tags: [Core]
+      operationId: createQuiz
+      summary: Create a quiz with instructor answers
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizWriteInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/QuizAuthorOk'
+        <<: *commonErrors
+  /api/v1/quizzes/{quizId}:
+    get:
+      tags: [Core]
+      operationId: getQuiz
+      summary: Read a student-safe quiz or authorized authoring quiz
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      responses:
+        '200':
+          $ref: '#/components/responses/QuizStudentOk'
+        <<: *commonErrors
+    put:
+      tags: [Core]
+      operationId: replaceQuiz
+      summary: Replace an unused draft quiz
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizWriteInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/QuizAuthorOk'
+        <<: *commonErrors
+  /api/v1/quizzes/{quizId}/attempts:
+    post:
+      tags: [Core]
+      operationId: submitQuizAttempt
+      summary: Submit and grade a quiz attempt
+      description: Correct options are never returned before grading.
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizAttemptInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/QuizAttemptOk'
+        <<: *commonErrors
+    get:
+      tags: [Core]
+      operationId: listQuizAttempts
+      summary: List the current student's attempts
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      responses:
+        '200':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+  /api/v1/courses/{courseId}/live-classes:
+    get:
+      tags: [Core]
+      operationId: listLiveClasses
+      summary: List course live classes
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          $ref: '#/components/responses/LiveClassListOk'
+        <<: *commonErrors
+    post:
+      tags: [Core]
+      operationId: scheduleLiveClass
+      summary: Schedule a live class
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LiveClassCreateInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/LiveClassOk'
+        <<: *commonErrors
+  /api/v1/live-classes/{classId}/token:
+    post:
+      tags: [Core]
+      operationId: createLiveClassToken
+      summary: Create a room-scoped LiveKit token
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      requestBody:
+        $ref: '#/components/requestBodies/Empty'
+      responses:
+        '200':
+          $ref: '#/components/responses/LiveClassTokenOk'
+        <<: *commonErrors
+  /api/v1/live-classes/{classId}/end:
+    post:
+      tags: [Core]
+      operationId: endLiveClass
+      summary: End a live class
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      requestBody:
+        $ref: '#/components/requestBodies/Empty'
+      responses:
+        '200':
+          $ref: '#/components/responses/LiveClassOk'
+        <<: *commonErrors
+  /api/v1/courses/{courseId}/certificate:
+    post:
+      tags: [Core]
+      operationId: issueCertificate
+      summary: Issue or return the current student's eligible certificate
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      requestBody:
+        $ref: '#/components/requestBodies/Empty'
+      responses:
+        '200':
+          $ref: '#/components/responses/CertificateOk'
+        <<: *commonErrors
+  /api/v1/me/certificates:
+    get:
+      tags: [Core]
+      operationId: listMyCertificates
+      summary: List the current student's certificates
+      security:
+        - BffService: []
+          BearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/CertificateListOk'
+        <<: *commonErrors
+  /api/v1/certificates/{id}/pdf:
+    get:
+      tags: [Core]
+      operationId: downloadCertificatePdf
+      summary: Download an authorized certificate PDF
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/CertificateId'
+      responses:
+        '200':
+          description: Certificate PDF bytes.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        <<: *commonErrors
+  /api/v1/certificates/verify/{code}:
+    get:
+      tags: [Core]
+      operationId: verifyCertificate
+      summary: Verify a public certificate code
+      security:
+        - BffService: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/CertificateVerificationOk'
+        <<: *commonErrors
+  /api/v1/instructor/courses:
+    get:
+      tags: [Core]
+      operationId: listInstructorCourses
+      summary: List the current instructor's courses
+      security:
+        - BffService: []
+          BearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/CourseListOk'
+        <<: *commonErrors
+  /api/v1/instructor/analytics:
+    get:
+      tags: [Core]
+      operationId: getInstructorAnalytics
+      summary: Read instructor-owned course analytics
+      security:
+        - BffService: []
+          BearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+  /api/v1/admin/courses:
+    get:
+      tags: [Core]
+      operationId: listAdminCourses
+      summary: List all courses for an administrator
+      security:
+        - BffService: []
+          BearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/CourseListOk'
+        <<: *commonErrors
+  /api/v1/admin/courses/{id}/unpublish:
+    post:
+      tags: [Core]
+      operationId: unpublishCourse
+      summary: Unpublish a course
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AdminCourseId'
+      requestBody:
+        $ref: '#/components/requestBodies/Empty'
+      responses:
+        '200':
+          $ref: '#/components/responses/CourseOk'
+        <<: *commonErrors
+  /api/v1/admin/analytics:
+    get:
+      tags: [Core]
+      operationId: getAdminAnalytics
+      summary: Read platform course and enrollment counts
+      security:
+        - BffService: []
+          BearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+
+  /api/v1/media/uploads:
+    post:
+      tags: [Media]
+      operationId: createMediaUpload
+      summary: Start an instructor-owned video upload
+      security:
+        - BffService: []
+          BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MediaUploadInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/MediaUploadCreated'
+        <<: *commonErrors
+  /api/v1/media/uploads/{assetId}/complete:
+    post:
+      tags: [Media]
+      operationId: completeMediaUpload
+      summary: Confirm an uploaded object and durably queue processing
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+      requestBody:
+        $ref: '#/components/requestBodies/Empty'
+      responses:
+        '202':
+          $ref: '#/components/responses/AssetOk'
+        <<: *commonErrors
+  /api/v1/media/assets/{assetId}:
+    get:
+      tags: [Media]
+      operationId: getMediaAsset
+      summary: Read authorized media metadata
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+      responses:
+        '200':
+          $ref: '#/components/responses/AssetOk'
+        <<: *commonErrors
+  /api/v1/media/assets/{assetId}/playback:
+    get:
+      tags: [Media]
+      operationId: getMediaPlayback
+      summary: Issue a short-lived playback manifest URL
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+      responses:
+        '200':
+          $ref: '#/components/responses/PlaybackOk'
+        <<: *commonErrors
+  /api/v1/media/assets/{assetId}/manifest:
+    get:
+      tags: [Media]
+      operationId: getMediaManifest
+      summary: Stream a rewritten HLS manifest
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+      responses:
+        '200':
+          description: HLS manifest with authorized segment links.
+          content:
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+        <<: *commonErrors
+  /local/uploads/{uploadId}:
+    put:
+      tags: [Media]
+      operationId: uploadLocalMedia
+      summary: Stream a scoped local-only upload
+      description: Available only in the local Compose gateway profile.
+      security:
+        - UploadBearer: []
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+  /local/stream/{assetId}/{segment}:
+    get:
+      tags: [Media]
+      operationId: streamLocalMediaSegment
+      summary: Stream one scoped local HLS segment
+      description: Available only in the local Compose gateway profile.
+      security:
+        - UploadBearer: []
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+        - name: segment
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: MPEG transport stream segment.
+          content:
+            video/mp2t:
+              schema:
+                type: string
+                format: binary
+        <<: *commonErrors
+
+  /api/v1/billing/checkout:
+    post:
+      tags: [Billing]
+      operationId: createCheckout
+      summary: Create a Stripe test Checkout session
+      security:
+        - BffService: []
+          BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutInput'
+      responses:
+        '201':
+          $ref: '#/components/responses/CheckoutOk'
+        <<: *commonErrors
+  /api/v1/billing/orders:
+    get:
+      tags: [Billing]
+      operationId: listMyOrders
+      summary: List the current student's orders
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderListOk'
+        <<: *commonErrors
+  /api/v1/billing/orders/{id}:
+    get:
+      tags: [Billing]
+      operationId: getOrder
+      summary: Read an owned order or administrator view
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderOk'
+        <<: *commonErrors
+  /api/v1/billing/instructor/earnings:
+    get:
+      tags: [Billing]
+      operationId: getInstructorEarnings
+      summary: Read instructor earnings ledger data
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/SuccessObject'
+        <<: *commonErrors
+  /api/v1/billing/admin/orders:
+    get:
+      tags: [Billing]
+      operationId: listAdminOrders
+      summary: List orders for an administrator
+      security:
+        - BffService: []
+          BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderListOk'
+        <<: *commonErrors
+  /webhooks/stripe:
+    post:
+      tags: [Billing]
+      operationId: receiveStripeWebhook
+      summary: Receive and verify an unmodified Stripe webhook body
+      description: No user session; verify Stripe-Signature against the raw request bytes.
+      security:
+        - StripeSignature: []
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Webhook was durably received or safely ignored.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+  /internal/v1/sessions/introspect:
+    post:
+      tags: [Internal]
+      operationId: introspectAccessToken
+      summary: Resolve live access token, session, and current user state
+      description: Private service-to-service route; never public gateway routable.
+      security:
+        - ServiceCaller: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntrospectInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/IntrospectionOk'
+        <<: *commonErrors
+  /internal/v1/users/resolve:
+    post:
+      tags: [Internal]
+      operationId: resolveUserNames
+      summary: Resolve up to 100 Identity users without private email
+      description: Private service-to-service route; never public gateway routable.
+      security:
+        - ServiceCaller: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveUsersInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/ResolvedUsersOk'
+        <<: *commonErrors
+  /internal/v1/lessons/{lessonId}/access:
+    get:
+      tags: [Internal]
+      operationId: getLessonAccessFacts
+      summary: Resolve Core-owned lesson access facts for Media
+      security:
+        - ServiceCaller: []
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          $ref: '#/components/responses/LessonAccessOk'
+        <<: *commonErrors
+  /internal/v1/courses/{courseId}/purchase:
+    get:
+      tags: [Internal]
+      operationId: getCoursePurchaseFacts
+      summary: Resolve Core-owned purchase facts for Billing
+      security:
+        - ServiceCaller: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          $ref: '#/components/responses/PurchaseFactsOk'
+        <<: *commonErrors
+  /internal/v1/enrollments/grant:
+    post:
+      tags: [Internal]
+      operationId: grantPaidEnrollment
+      summary: Grant a paid enrollment idempotently from Billing
+      security:
+        - ServiceCaller: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantEnrollmentInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/EnrollmentGrantOk'
+        <<: *commonErrors
+  /internal/v1/assets/{id}/internal-status:
+    get:
+      tags: [Internal]
+      operationId: getInternalAssetStatus
+      summary: Resolve Media-owned asset readiness for Core
+      security:
+        - ServiceCaller: []
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          $ref: '#/components/responses/InternalAssetStatusOk'
+        <<: *commonErrors
+
+  /health/live:
+    get:
+      tags: [Operations]
+      operationId: getLiveness
+      summary: Check process liveness
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/HealthOk'
+  /health/ready:
+    get:
+      tags: [Operations]
+      operationId: getReadiness
+      summary: Check service database and required Redis readiness
+      description: Direct service health endpoint; it is not exposed through the public gateway.
+      security: []
+      responses:
+        '200':
+          $ref: '#/components/responses/HealthOk'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+
+components:
+  securitySchemes:
+    BffService:
+      type: apiKey
+      in: header
+      name: X-Service-Key
+      description: Must be paired with X-Service-Id=bff; secret stays server-side.
+    ServiceCaller:
+      type: apiKey
+      in: header
+      name: X-Service-Key
+      description: Must be paired with an allowlisted X-Service-Id and unique service key.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived access JWT; refresh tokens are never sent to business services.
+    UploadBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: scoped
+      description: Short-lived scoped local media upload or segment token.
+    StripeSignature:
+      type: apiKey
+      in: header
+      name: Stripe-Signature
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AdminCourseId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SectionId:
+      name: sectionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    LessonId:
+      name: lessonId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    QuizId:
+      name: quizId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ClassId:
+      name: classId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CertificateId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  requestBodies:
+    Empty:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+  responses:
+    BadRequest:
+      description: Invalid JSON or boundary validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Missing, expired, invalid, revoked, or replayed credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: The current user or caller is not authorized.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Resource is missing or not visible to the caller.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Resource state or uniqueness conflict.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unprocessable:
+      description: Request is syntactically valid but violates a business invariant.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    RateLimited:
+      description: Authentication or service request rate limit was reached.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unavailable:
+      description: Required dependency or downstream service is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    UserCreated:
+      description: Student account created without starting a session.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UserEnvelope'
+    UserOk:
+      description: Current or updated user.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UserEnvelope'
+    UserListOk:
+      description: Paginated user list.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/UserListEnvelope'
+    TokenEnvelope:
+      description: Server-only credential response consumed by the Next.js BFF.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TokenEnvelopeResponse'
+    IdentityAnalyticsOk:
+      description: Identity-owned user and active instructor counts.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/IdentityAnalyticsEnvelope'
+    CourseOk:
+      description: Course summary.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CourseEnvelope'
+    CourseDetailOk:
+      description: Course detail with access-filtered lesson content.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CourseDetailEnvelope'
+    CourseListOk:
+      description: Paginated course summary list.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CourseListEnvelope'
+    EnrollmentOk:
+      description: Persisted enrollment and completion state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EnrollmentEnvelope'
+    EnrollmentListOk:
+      description: Current student's enrollment list.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EnrollmentListEnvelope'
+    LearningStateOk:
+      description: Course, enrollment, quiz summaries, and completed lesson IDs.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LearningStateEnvelope'
+    QuizSummaryListOk:
+      description: Quiz summaries without answer keys.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/QuizSummaryListEnvelope'
+    QuizStudentOk:
+      description: Student-safe quiz without correctness flags.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/QuizStudentEnvelope'
+    QuizAuthorOk:
+      description: Instructor authoring quiz with correctness flags.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/QuizAuthorEnvelope'
+    QuizAttemptOk:
+      description: Server-graded quiz attempt result.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/QuizAttemptEnvelope'
+    LiveClassOk:
+      description: Scheduled or ended live class.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveClassEnvelope'
+    LiveClassListOk:
+      description: Course live classes.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveClassListEnvelope'
+    LiveClassTokenOk:
+      description: Short-lived room-specific LiveKit credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveClassTokenEnvelope'
+    CertificateOk:
+      description: Issued or existing certificate record.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CertificateEnvelope'
+    CertificateListOk:
+      description: Certificates owned by the current student.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CertificateListEnvelope'
+    CertificateVerificationOk:
+      description: Public verification result without private student email.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CertificateVerificationEnvelope'
+    AssetOk:
+      description: Media asset state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AssetEnvelope'
+    MediaUploadCreated:
+      description: Asset plus a scoped direct upload target.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MediaUploadEnvelope'
+    PlaybackOk:
+      description: Short-lived HLS manifest URL.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PlaybackEnvelope'
+    CheckoutOk:
+      description: Order and configured Stripe Checkout URL.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CheckoutEnvelope'
+    OrderOk:
+      description: Order status and fulfillment status.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OrderEnvelope'
+    OrderListOk:
+      description: Paginated order list.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/OrderListEnvelope'
+    IntrospectionOk:
+      description: Current session status and active user, if available.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/IntrospectionEnvelope'
+    ResolvedUsersOk:
+      description: Identity display names and account status without email.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ResolvedUsersEnvelope'
+    LessonAccessOk:
+      description: Core-owned ownership, enrollment, and media access facts.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LessonAccessEnvelope'
+    PurchaseFactsOk:
+      description: Core-owned course price and enrollment purchase facts.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PurchaseFactsEnvelope'
+    EnrollmentGrantOk:
+      description: Idempotently granted paid enrollment identifier.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EnrollmentGrantEnvelope'
+    InternalAssetStatusOk:
+      description: Media asset readiness facts for Core.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/InternalAssetStatusEnvelope'
+    HealthOk:
+      description: Process or dependency health.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HealthEnvelope'
+    SuccessObject:
+      description: Successful operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SuccessObjectEnvelope'
+    NoContent:
+      description: Operation completed with no response body.
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+    IsoDateTime:
+      type: string
+      format: date-time
+      description: UTC ISO-8601 timestamp.
+    Role:
+      type: string
+      enum: [STUDENT, INSTRUCTOR, ADMIN]
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email, name, role, active]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        email: { type: string, format: email }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        active: { type: boolean }
+    Course:
+      type: object
+      additionalProperties: false
+      required: [id, instructorId, instructorName, title, slug, description, thumbnailUrl, priceCents, currency, status, sectionCount, lessonCount]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        instructorId: { $ref: '#/components/schemas/Uuid' }
+        instructorName: { type: string }
+        title: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        thumbnailUrl: { type: [string, 'null'], format: uri }
+        priceCents: { type: integer, minimum: 0 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        status: { type: string, enum: [DRAFT, PUBLISHED, ARCHIVED] }
+        sectionCount: { type: integer, minimum: 0 }
+        lessonCount: { type: integer, minimum: 0 }
+    Lesson:
+      type: object
+      additionalProperties: false
+      required: [id, title, position, kind, required]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string }
+        position: { type: integer, minimum: 1 }
+        kind: { type: string, enum: [VIDEO, TEXT] }
+        required: { type: boolean }
+        mediaAssetId: { type: [string, 'null'], format: uuid }
+        body: { type: string }
+    Section:
+      type: object
+      required: [id, title, position, lessons]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string }
+        position: { type: integer, minimum: 1 }
+        lessons:
+          type: array
+          items: { $ref: '#/components/schemas/Lesson' }
+    CourseDetail:
+      allOf:
+        - $ref: '#/components/schemas/Course'
+        - type: object
+          required: [sections]
+          properties:
+            sections:
+              type: array
+              items: { $ref: '#/components/schemas/Section' }
+    Enrollment:
+      type: object
+      required: [id, userId, courseId, source, enrolledAt, progressPercent, completedLessons, totalLessons, passedRequiredQuizzes, totalRequiredQuizzes, certificateEligible]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        userId: { $ref: '#/components/schemas/Uuid' }
+        courseId: { $ref: '#/components/schemas/Uuid' }
+        source: { type: string, enum: [FREE, PAID] }
+        enrolledAt: { $ref: '#/components/schemas/IsoDateTime' }
+        progressPercent: { type: number, minimum: 0, maximum: 100 }
+        completedLessons: { type: integer, minimum: 0 }
+        totalLessons: { type: integer, minimum: 0 }
+        passedRequiredQuizzes: { type: integer, minimum: 0 }
+        totalRequiredQuizzes: { type: integer, minimum: 0 }
+        certificateEligible: { type: boolean }
+    QuizOption:
+      type: object
+      required: [id, text]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        text: { type: string }
+    QuizOptionAuthor:
+      allOf:
+        - $ref: '#/components/schemas/QuizOption'
+        - type: object
+          required: [isCorrect]
+          properties:
+            isCorrect: { type: boolean }
+    QuizQuestion:
+      type: object
+      required: [id, text, position, points, options]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        text: { type: string }
+        position: { type: integer, minimum: 1 }
+        points: { type: integer, minimum: 1 }
+        options:
+          type: array
+          items: { $ref: '#/components/schemas/QuizOption' }
+    QuizQuestionAuthor:
+      allOf:
+        - $ref: '#/components/schemas/QuizQuestion'
+        - type: object
+          properties:
+            options:
+              type: array
+              items: { $ref: '#/components/schemas/QuizOptionAuthor' }
+    QuizSummary:
+      type: object
+      required: [id, courseId, title, passPercent, required]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        courseId: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string }
+        passPercent: { type: integer, minimum: 0, maximum: 100 }
+        required: { type: boolean }
+    QuizStudent:
+      allOf:
+        - $ref: '#/components/schemas/QuizSummary'
+        - type: object
+          required: [questions]
+          properties:
+            questions:
+              type: array
+              items: { $ref: '#/components/schemas/QuizQuestion' }
+    QuizAuthor:
+      allOf:
+        - $ref: '#/components/schemas/QuizSummary'
+        - type: object
+          required: [questions]
+          properties:
+            questions:
+              type: array
+              items: { $ref: '#/components/schemas/QuizQuestionAuthor' }
+    Asset:
+      type: object
+      required: [id, lessonId, courseId, status, mimeType, sizeBytes, durationSeconds, errorCode]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        lessonId: { $ref: '#/components/schemas/Uuid' }
+        courseId: { $ref: '#/components/schemas/Uuid' }
+        status: { type: string, enum: [AWAITING_UPLOAD, QUEUED, PROCESSING, READY, FAILED] }
+        mimeType: { type: string }
+        sizeBytes: { type: integer, minimum: 0 }
+        durationSeconds: { type: [number, 'null'], minimum: 0 }
+        errorCode: { type: [string, 'null'] }
+    LiveClass:
+      type: object
+      required: [id, courseId, title, startsAt, endsAt, status]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        courseId: { $ref: '#/components/schemas/Uuid' }
+        title: { type: string }
+        startsAt: { $ref: '#/components/schemas/IsoDateTime' }
+        endsAt: { $ref: '#/components/schemas/IsoDateTime' }
+        status: { type: string, enum: [SCHEDULED, ENDED, CANCELED] }
+    Order:
+      type: object
+      required: [id, courseId, amountCents, currency, status, fulfillmentStatus, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        courseId: { $ref: '#/components/schemas/Uuid' }
+        amountCents: { type: integer, minimum: 0 }
+        currency: { type: string, minLength: 3, maxLength: 3 }
+        status: { type: string, enum: [PENDING, PAID, EXPIRED, FAILED] }
+        fulfillmentStatus: { type: string, enum: [PENDING, PROCESSING, DONE, FAILED] }
+        createdAt: { $ref: '#/components/schemas/IsoDateTime' }
+    Certificate:
+      type: object
+      required: [id, courseId, studentName, courseTitle, verificationCode, issuedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        courseId: { $ref: '#/components/schemas/Uuid' }
+        studentName: { type: string }
+        courseTitle: { type: string }
+        verificationCode: { type: string }
+        issuedAt: { $ref: '#/components/schemas/IsoDateTime' }
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string, pattern: '^[A-Z][A-Z0-9_]*$' }
+            message: { type: string }
+            details: {}
+            requestId: { type: string, minLength: 1, maxLength: 64 }
+    RegisterInput:
+      type: object
+      additionalProperties: false
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 12, maxLength: 128, writeOnly: true }
+    LoginInput:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 128, writeOnly: true }
+    RefreshInput:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string, writeOnly: true }
+    LogoutInput:
+      type: object
+      additionalProperties: false
+      properties:
+        accessToken: { type: string, writeOnly: true }
+        refreshToken: { type: string, writeOnly: true }
+    AdminUserPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        role: { $ref: '#/components/schemas/Role' }
+        active: { type: boolean }
+    CourseCreateInput:
+      type: object
+      additionalProperties: false
+      required: [title, description, priceCents]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        description: { type: string }
+        priceCents: { type: integer, minimum: 0 }
+        thumbnailUrl: { type: [string, 'null'], format: uri }
+    CoursePatchInput:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string }
+        description: { type: string }
+        priceCents: { type: integer, minimum: 0 }
+        thumbnailUrl: { type: [string, 'null'], format: uri }
+    SectionCreateInput:
+      type: object
+      required: [title, position]
+      properties:
+        title: { type: string }
+        position: { type: integer, minimum: 1 }
+    SectionPatchInput:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string }
+        position: { type: integer, minimum: 1 }
+    LessonCreateInput:
+      type: object
+      required: [title, position, kind]
+      properties:
+        title: { type: string }
+        position: { type: integer, minimum: 1 }
+        kind: { type: string, enum: [VIDEO, TEXT] }
+        body: { type: string }
+        required: { type: boolean, default: true }
+    LessonPatchInput:
+      type: object
+      minProperties: 1
+      properties:
+        title: { type: string }
+        position: { type: integer, minimum: 1 }
+        body: { type: string }
+        required: { type: boolean }
+        mediaAssetId: { $ref: '#/components/schemas/Uuid' }
+    LessonProgressInput:
+      type: object
+      additionalProperties: false
+      required: [completed]
+      properties:
+        completed: { const: true }
+    QuizWriteInput:
+      type: object
+      required: [title, questions]
+      properties:
+        title: { type: string }
+        passPercent: { type: integer, minimum: 0, maximum: 100, default: 70 }
+        required: { type: boolean, default: true }
+        questions:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [text, position, points, options]
+            properties:
+              text: { type: string }
+              position: { type: integer, minimum: 1 }
+              points: { type: integer, minimum: 1 }
+              options:
+                type: array
+                minItems: 2
+                items:
+                  type: object
+                  required: [text, isCorrect]
+                  properties:
+                    text: { type: string }
+                    isCorrect: { type: boolean }
+    QuizAttemptInput:
+      type: object
+      additionalProperties: false
+      required: [clientAttemptId, answers]
+      properties:
+        clientAttemptId: { $ref: '#/components/schemas/Uuid' }
+        answers:
+          type: array
+          items:
+            type: object
+            required: [questionId, optionId]
+            properties:
+              questionId: { $ref: '#/components/schemas/Uuid' }
+              optionId: { $ref: '#/components/schemas/Uuid' }
+    LiveClassCreateInput:
+      type: object
+      required: [title, startsAt, endsAt]
+      properties:
+        title: { type: string }
+        startsAt: { $ref: '#/components/schemas/IsoDateTime' }
+        endsAt: { $ref: '#/components/schemas/IsoDateTime' }
+    MediaUploadInput:
+      type: object
+      additionalProperties: false
+      required: [lessonId, mimeType, sizeBytes]
+      properties:
+        lessonId: { $ref: '#/components/schemas/Uuid' }
+        mimeType: { type: string, const: video/mp4 }
+        sizeBytes: { type: integer, minimum: 1, maximum: 104857600 }
+    CheckoutInput:
+      type: object
+      additionalProperties: false
+      required: [courseId, clientRequestId]
+      properties:
+        courseId: { $ref: '#/components/schemas/Uuid' }
+        clientRequestId: { $ref: '#/components/schemas/Uuid' }
+    IntrospectInput:
+      type: object
+      additionalProperties: false
+      required: [accessToken]
+      properties:
+        accessToken: { type: string, writeOnly: true }
+    ResolveUsersInput:
+      type: object
+      additionalProperties: false
+      required: [userIds]
+      properties:
+        userIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/Uuid' }
+    GrantEnrollmentInput:
+      type: object
+      additionalProperties: false
+      required: [orderId, userId, courseId]
+      properties:
+        orderId: { $ref: '#/components/schemas/Uuid' }
+        userId: { $ref: '#/components/schemas/Uuid' }
+        courseId: { $ref: '#/components/schemas/Uuid' }
+    DataEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: {}
+    UserEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/User' }
+    UserListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/PaginatedUsers' }
+    TokenEnvelopeResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [user, accessToken, refreshToken, accessExpiresAt, refreshExpiresAt]
+          properties:
+            user: { $ref: '#/components/schemas/User' }
+            accessToken: { type: string, writeOnly: true }
+            refreshToken: { type: string, writeOnly: true }
+            accessExpiresAt: { $ref: '#/components/schemas/IsoDateTime' }
+            refreshExpiresAt: { $ref: '#/components/schemas/IsoDateTime' }
+    IdentityAnalyticsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [users, activeInstructors]
+          properties:
+            users: { type: integer, minimum: 0 }
+            activeInstructors: { type: integer, minimum: 0 }
+    CourseEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Course' }
+    CourseDetailEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/CourseDetail' }
+    CourseListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/PaginatedCourses' }
+    EnrollmentEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Enrollment' }
+    EnrollmentListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/PaginatedEnrollments' }
+    LearningStateEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [course, enrollment, quizzes, completedLessonIds]
+          properties:
+            course: { $ref: '#/components/schemas/CourseDetail' }
+            enrollment: { oneOf: [{ $ref: '#/components/schemas/Enrollment' }, { type: 'null' }] }
+            quizzes:
+              type: array
+              items: { $ref: '#/components/schemas/QuizSummary' }
+            completedLessonIds:
+              type: array
+              items: { $ref: '#/components/schemas/Uuid' }
+    QuizSummaryListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/QuizSummary' }
+    QuizStudentEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/QuizStudent' }
+    QuizAuthorEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/QuizAuthor' }
+    QuizAttemptEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [id, scorePoints, maxPoints, percent, passed, submittedAt]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            scorePoints: { type: integer, minimum: 0 }
+            maxPoints: { type: integer, minimum: 0 }
+            percent: { type: integer, minimum: 0, maximum: 100 }
+            passed: { type: boolean }
+            submittedAt: { $ref: '#/components/schemas/IsoDateTime' }
+    LiveClassEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/LiveClass' }
+    LiveClassListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/LiveClass' }
+    LiveClassTokenEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [serverUrl, token, expiresAt]
+          properties:
+            serverUrl: { type: string, format: uri }
+            token: { type: string, writeOnly: true }
+            expiresAt: { $ref: '#/components/schemas/IsoDateTime' }
+    CertificateEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Certificate' }
+    CertificateListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: { $ref: '#/components/schemas/Certificate' }
+    CertificateVerificationEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [valid, courseTitle, issuedAt]
+          properties:
+            valid: { type: boolean, const: true }
+            courseTitle: { type: string }
+            issuedAt: { $ref: '#/components/schemas/IsoDateTime' }
+    AssetEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Asset' }
+    MediaUploadEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [asset, uploadUrl, method, headers, expiresAt]
+          properties:
+            asset: { $ref: '#/components/schemas/Asset' }
+            uploadUrl: { type: string, format: uri }
+            method: { type: string, const: PUT }
+            headers:
+              type: object
+              additionalProperties: { type: string }
+            expiresAt: { $ref: '#/components/schemas/IsoDateTime' }
+    PlaybackEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [manifestUrl, expiresAt]
+          properties:
+            manifestUrl: { type: string, format: uri }
+            expiresAt: { $ref: '#/components/schemas/IsoDateTime' }
+    CheckoutEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [orderId, checkoutUrl]
+          properties:
+            orderId: { $ref: '#/components/schemas/Uuid' }
+            checkoutUrl: { type: string, format: uri }
+    OrderEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Order' }
+    OrderListEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/PaginatedOrders' }
+    IntrospectionEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [active, user]
+          properties:
+            active: { type: boolean }
+            user: { oneOf: [{ $ref: '#/components/schemas/User' }, { type: 'null' }] }
+    ResolvedUsersEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/ResolvedUser' }
+    ResolvedUser:
+      type: object
+      required: [id, name, active]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        active: { type: boolean }
+    LessonAccessEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [lessonId, courseId, instructorId, canManage, canLearn, mediaAssetId]
+          properties:
+            lessonId: { $ref: '#/components/schemas/Uuid' }
+            courseId: { $ref: '#/components/schemas/Uuid' }
+            instructorId: { $ref: '#/components/schemas/Uuid' }
+            canManage: { type: boolean }
+            canLearn: { type: boolean }
+            mediaAssetId: { oneOf: [{ $ref: '#/components/schemas/Uuid' }, { type: 'null' }] }
+    PurchaseFactsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [courseId, instructorId, title, priceCents, currency, published, alreadyEnrolled]
+          properties:
+            courseId: { $ref: '#/components/schemas/Uuid' }
+            instructorId: { $ref: '#/components/schemas/Uuid' }
+            title: { type: string }
+            priceCents: { type: integer, minimum: 0 }
+            currency: { type: string }
+            published: { type: boolean }
+            alreadyEnrolled: { type: boolean }
+    EnrollmentGrantEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [enrollmentId]
+          properties:
+            enrollmentId: { $ref: '#/components/schemas/Uuid' }
+    InternalAssetStatusEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [assetId, lessonId, courseId, instructorId, status]
+          properties:
+            assetId: { $ref: '#/components/schemas/Uuid' }
+            lessonId: { $ref: '#/components/schemas/Uuid' }
+            courseId: { $ref: '#/components/schemas/Uuid' }
+            instructorId: { $ref: '#/components/schemas/Uuid' }
+            status: { type: string, enum: [AWAITING_UPLOAD, QUEUED, PROCESSING, READY, FAILED] }
+    HealthEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [status]
+          properties:
+            status: { type: string, enum: [ok, ready] }
+    SuccessObjectEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: true
+    PaginatedUsers:
+      $ref: '#/components/schemas/PaginatedUsersData'
+    PaginatedCourses:
+      $ref: '#/components/schemas/PaginatedCoursesData'
+    PaginatedEnrollments:
+      $ref: '#/components/schemas/PaginatedEnrollmentsData'
+    PaginatedOrders:
+      $ref: '#/components/schemas/PaginatedOrdersData'
+    PaginatedUsersData:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/User' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+    PaginatedCoursesData:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Course' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+    PaginatedEnrollmentsData:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Enrollment' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }
+    PaginatedOrdersData:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Order' } }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0 }

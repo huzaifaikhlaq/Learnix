@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const migrations = [
@@ -68,6 +68,9 @@ for (const { service, packageName, constraints } of migrations) {
     throw new Error('Prisma migration generation failed for ' + service + '.');
   }
   const migrationDir = resolve('services', service, 'prisma', 'migrations', '20261129000000_initial_schema');
+  if (existsSync(migrationDir)) {
+    throw new Error('Initial migration already exists for ' + service + '; refusing to overwrite migration history.');
+  }
   mkdirSync(migrationDir, { recursive: true });
   const sql = result.stdout.trimEnd() + '\n\n' + constraints.join('\n') + '\n';
   writeFileSync(resolve(migrationDir, 'migration.sql'), sql, 'utf8');
