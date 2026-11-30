@@ -1,36 +1,44 @@
 import "dotenv/config";
 import { PrismaClient } from "../generated/client/index.js";
 import { createClient } from "redis";
-import {
-  addFinalErrorHandlers,
-  addHealthRoutes,
-  createApiApp,
-} from "@learnix/service-kit";
+import Stripe from "stripe";
+import { createBillingApp } from "./app.js";
+import { loadBillingConfig } from "./config.js";
+import { processDueFulfillments } from "./fulfillment.js";
 
-const port = Number(process.env.PORT ?? 8003);
-
-const redisUrl = process.env.REDIS_URL;
-
-if (!redisUrl) throw new Error("REDIS_URL is required.");
-const prisma = new PrismaClient();
-const redis = createClient({ url: redisUrl });
+const config = loadBillingConfig();
+const prisma = new PrismaClient({ datasources: { db: { url: config.databaseUrl } } });
+const redis = createClient({ url: config.redisUrl });
 redis.on("error", () => console.error("Billing Redis connection error."));
+await Promise.all([redis.connect(), prisma.$connect()]);
+const stripe = config.stripeSecretKey ? new Stripe(config.stripeSecretKey) : undefined;
 
-const app = createApiApp();
-app.set("trust proxy", 1);
-addHealthRoutes(app, async () => {
-  await prisma.$queryRawUnsafe("SELECT 1");
-  if (!redis.isOpen) throw new Error("Redis is not connected.");
-  await redis.ping();
+let processingFulfillments = false;
+const fulfillmentTimer = setInterval(() => {
+  if (processingFulfillments) return;
+  processingFulfillments = true;
+  void processDueFulfillments({ prisma, config })
+    .catch(() => console.error("Billing fulfillment poll failed."))
+    .finally(() => { processingFulfillments = false; });
+}, 2000);
+fulfillmentTimer.unref();
+
+const app = createBillingApp({
+  prisma,
+  config,
+  ...(stripe ? { stripe } : {}),
+  checkReadiness: async () => {
+    await prisma.$queryRaw`SELECT 1`;
+    if (!redis.isOpen) throw new Error("Redis is not connected.");
+    await redis.ping();
+  },
 });
-addFinalErrorHandlers(app);
-
-await redis.connect();
-const server = app.listen(port, "0.0.0.0", () => {
-  console.log("Billing health service listening on port " + port + ".");
+const server = app.listen(config.port, "0.0.0.0", () => {
+  console.log("Billing service listening on port " + config.port + ".");
 });
 
 const shutdown = async () => {
+  clearInterval(fulfillmentTimer);
   server.close();
   await Promise.allSettled([prisma.$disconnect(), redis.quit()]);
 };

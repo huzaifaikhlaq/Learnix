@@ -53,6 +53,8 @@ FROM backend-base AS media
 
 ENV NODE_ENV=production
 
+RUN apk add --no-cache ffmpeg
+
 RUN pnpm --filter @learnix/media... build
 
 RUN mkdir -p /var/lib/learnix/media && chown -R node:node /var/lib/learnix/media

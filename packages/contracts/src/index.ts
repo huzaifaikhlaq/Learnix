@@ -119,6 +119,13 @@ export const AssetSchema = z.object({
 });
 export type Asset = z.infer<typeof AssetSchema>;
 
+export const MediaUploadInputSchema = z.object({
+  lessonId: UuidSchema,
+  mimeType: z.literal('video/mp4'),
+  sizeBytes: z.number().int().positive().max(104_857_600),
+}).strict();
+export type MediaUploadInput = z.infer<typeof MediaUploadInputSchema>;
+
 export const LiveClassSchema = z.object({
   id: UuidSchema,
   courseId: UuidSchema,
@@ -218,6 +225,99 @@ export const PaginationQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(100).default(20),
 });
+
+export const CourseCreateInputSchema = z.object({
+  title: z.string().min(1).max(160),
+  description: z.string(),
+  priceCents: z.number().int().nonnegative(),
+  thumbnailUrl: z.string().url().nullable().optional(),
+}).strict();
+export const CoursePatchInputSchema = z.object({
+  title: z.string().min(1).max(160).optional(),
+  description: z.string().optional(),
+  priceCents: z.number().int().nonnegative().optional(),
+  thumbnailUrl: z.string().url().nullable().optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, {
+  message: 'Provide at least one course field to update.',
+});
+
+export const SectionCreateInputSchema = z.object({
+  title: z.string().min(1).max(160),
+  position: z.number().int().positive(),
+}).strict();
+export const SectionPatchInputSchema = z.object({
+  title: z.string().min(1).max(160).optional(),
+  position: z.number().int().positive().optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, {
+  message: 'Provide at least one section field to update.',
+});
+
+export const LessonCreateInputSchema = z.object({
+  title: z.string().min(1).max(160),
+  position: z.number().int().positive(),
+  kind: LessonKindSchema,
+  body: z.string().optional(),
+  required: z.boolean().default(true),
+}).strict();
+export const LessonPatchInputSchema = z.object({
+  title: z.string().min(1).max(160).optional(),
+  position: z.number().int().positive().optional(),
+  body: z.string().nullable().optional(),
+  required: z.boolean().optional(),
+  mediaAssetId: UuidSchema.nullable().optional(),
+}).strict().refine((value) => Object.keys(value).length > 0, {
+  message: 'Provide at least one lesson field to update.',
+});
+export const LessonProgressInputSchema = z.object({ completed: z.literal(true) }).strict();
+
+export const QuizWriteInputSchema = z.object({
+  title: z.string().min(1).max(160),
+  passPercent: z.number().int().min(0).max(100).default(70),
+  required: z.boolean().default(true),
+  questions: z.array(z.object({
+    text: z.string().min(1),
+    position: z.number().int().positive(),
+    points: z.number().int().positive(),
+    options: z.array(z.object({ text: z.string().min(1), isCorrect: z.boolean() }).strict()).min(2),
+  }).strict()).min(1),
+}).strict().superRefine((value, context) => {
+  for (const [index, question] of value.questions.entries()) {
+    if (question.options.filter((option) => option.isCorrect).length !== 1) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['questions', index, 'options'],
+        message: 'Each question must have exactly one correct option.',
+      });
+    }
+  }
+  if (new Set(value.questions.map((question) => question.position)).size !== value.questions.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['questions'], message: 'Question positions must be unique.' });
+  }
+});
+export const QuizAttemptInputSchema = z.object({
+  clientAttemptId: UuidSchema,
+  answers: z.array(z.object({ questionId: UuidSchema, optionId: UuidSchema }).strict()),
+}).strict();
+export const LiveClassCreateInputSchema = z.object({
+  title: z.string().min(1).max(160),
+  startsAt: IsoDateSchema,
+  endsAt: IsoDateSchema,
+}).strict();
+
+export type CourseCreateInput = z.infer<typeof CourseCreateInputSchema>;
+export type CoursePatchInput = z.infer<typeof CoursePatchInputSchema>;
+export type SectionCreateInput = z.infer<typeof SectionCreateInputSchema>;
+export type SectionPatchInput = z.infer<typeof SectionPatchInputSchema>;
+export type LessonCreateInput = z.infer<typeof LessonCreateInputSchema>;
+export type LessonPatchInput = z.infer<typeof LessonPatchInputSchema>;
+export type QuizWriteInput = z.infer<typeof QuizWriteInputSchema>;
+export type QuizAttemptInput = z.infer<typeof QuizAttemptInputSchema>;
+
+export const CheckoutInputSchema = z.object({
+  courseId: UuidSchema,
+  clientRequestId: UuidSchema,
+}).strict();
+export type CheckoutInput = z.infer<typeof CheckoutInputSchema>;
 
 export const InternalIntrospectInputSchema = z.object({ accessToken: z.string().min(1).max(8192) }).strict();
 export const InternalResolveUsersInputSchema = z

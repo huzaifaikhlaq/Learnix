@@ -10,9 +10,9 @@
   "scripts": {
     "env:init": "node scripts/init-local-env.mjs",
     "build": "pnpm db:generate && pnpm -r --filter \"@learnix/*\" --if-present build",
-    "typecheck": "pnpm db:generate && pnpm --filter @learnix/identity typecheck && pnpm --filter @learnix/core typecheck && pnpm --filter @learnix/media typecheck && pnpm --filter @learnix/billing typecheck",
+    "typecheck": "pnpm db:generate && pnpm --filter @learnix/contracts build && pnpm --filter @learnix/service-kit build && pnpm --filter @learnix/identity typecheck && pnpm --filter @learnix/core typecheck && pnpm --filter @learnix/media typecheck && pnpm --filter @learnix/billing typecheck",
     "lint": "eslint .",
-    "test": "pnpm --filter @learnix/contracts build && pnpm --filter @learnix/service-kit build && pnpm --filter @learnix/contracts test && pnpm --filter @learnix/identity test",
+    "test": "pnpm --filter @learnix/contracts build && pnpm --filter @learnix/service-kit build && pnpm --filter @learnix/contracts test && pnpm --filter @learnix/identity test && pnpm --filter @learnix/core test && pnpm --filter @learnix/media test && pnpm --filter @learnix/billing test",
     "openapi:check": "node scripts/check-openapi.mjs",
     "db:generate": "node scripts/db-generate.mjs",
     "db:migration:generate": "node scripts/generate-initial-migrations.mjs",
