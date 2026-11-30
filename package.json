@@ -18,6 +18,7 @@
     "db:migration:generate": "node scripts/generate-initial-migrations.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "db:seed": "docker compose exec -T identity pnpm --filter @learnix/identity db:seed",
+    "smoke:backend": "node --env-file-if-exists=.env scripts/smoke-backend.mjs",
     "smoke:identity": "docker compose exec -T identity node scripts/smoke-identity.mjs"
   },
   "devDependencies": {

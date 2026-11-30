@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/generated/**', '**/node_modules/**'] },
+  { ignores: ['**/dist/**', '**/generated/**', '**/node_modules/**', '**/.next/**'] },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
