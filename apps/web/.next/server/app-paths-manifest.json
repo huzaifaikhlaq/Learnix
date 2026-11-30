@@ -1,5 +1,11 @@
 {
-  "/api/v1/courses/[courseId]/route": "app/api/v1/courses/[courseId]/route.js",
+  "/api/v1/courses/[courseId]/learning/route": "app/api/v1/courses/[courseId]/learning/route.js",
+  "/api/v1/courses/[courseId]/live-classes/route": "app/api/v1/courses/[courseId]/live-classes/route.js",
+  "/api/v1/live-classes/[classId]/token/route": "app/api/v1/live-classes/[classId]/token/route.js",
   "/(public)/page": "app/(public)/page.js",
-  "/(public)/courses/[id]/page": "app/(public)/courses/[id]/page.js"
+  "/(dashboard)/student/page": "app/(dashboard)/student/page.js",
+  "/learn/[courseId]/page": "app/learn/[courseId]/page.js",
+  "/(public)/courses/[id]/page": "app/(public)/courses/[id]/page.js",
+  "/(public)/courses/page": "app/(public)/courses/page.js",
+  "/live/[classId]/page": "app/live/[classId]/page.js"
 }

@@ -1,8 +1,8 @@
-// File: D:\Personal (Projects)\Learnix\apps\web\app\api\v1\courses\[courseId]\route.ts
-import * as entry from '../../../../../../../app/api/v1/courses/[courseId]/route.js'
+// File: D:\Personal (Projects)\Learnix\apps\web\app\api\v1\auth\login\route.ts
+import * as entry from '../../../../../../../app/api/v1/auth/login/route.js'
 import type { NextRequest } from 'next/server.js'
 
-type TEntry = typeof import('../../../../../../../app/api/v1/courses/[courseId]/route.js')
+type TEntry = typeof import('../../../../../../../app/api/v1/auth/login/route.js')
 
 type SegmentParams<T extends Object = any> = T extends Record<string, any>
   ? { [K in keyof T]: T[K] extends string ? string | string[] | undefined : never }
