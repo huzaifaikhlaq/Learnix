@@ -1,8 +1,15 @@
+
 packages:
   - "apps/*"
   - "services/*"
   - "packages/*"
   - "workers/*"
+
+networkConcurrency: 4
+fetchRetries: 5
+fetchTimeout: 300000
+fetchRetryMintimeout: 10000
+fetchRetryMaxtimeout: 60000
 
 allowBuilds:
   "@prisma/client": true
