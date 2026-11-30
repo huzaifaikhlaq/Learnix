@@ -1,14 +1,8 @@
 {
-  "..\\..\\node_modules\\.pnpm\\next@15.3.3_react-dom@19.1.0_react@19.1.0__react@19.1.0\\node_modules\\next\\dist\\client\\index.js -> ../pages/_app": {
-    "id": 8442,
+  "..\\..\\node_modules\\.pnpm\\next@15.3.3_react-dom@19.1.0_react@19.1.0__react@19.1.0\\node_modules\\next\\dist\\client\\components\\react-dev-overlay\\utils\\use-websocket.js -> @vercel/turbopack-ecmascript-runtime/browser/dev/hmr-client/hmr-client.ts": {
+    "id": "..\\..\\node_modules\\.pnpm\\next@15.3.3_react-dom@19.1.0_react@19.1.0__react@19.1.0\\node_modules\\next\\dist\\client\\components\\react-dev-overlay\\utils\\use-websocket.js -> @vercel/turbopack-ecmascript-runtime/browser/dev/hmr-client/hmr-client.ts",
     "files": [
-      "static/chunks/8442.b23a9e18de84f995.js"
-    ]
-  },
-  "..\\..\\node_modules\\.pnpm\\next@15.3.3_react-dom@19.1.0_react@19.1.0__react@19.1.0\\node_modules\\next\\dist\\client\\index.js -> ../pages/_error": {
-    "id": 8103,
-    "files": [
-      "static/chunks/8103.36b37f698845891f.js"
+      "static/chunks/_app-pages-browser_node_modules_pnpm_next_15_3_3_react-dom_19_1_0_react_19_1_0__react_19_1_0_-c322f0.js"
     ]
   }
 }

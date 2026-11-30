@@ -13,3 +13,7 @@ infra/media/
 playwright-report/
 test-results/
 .agents/mcp_config.json
+
+.agents
+.docs
+.prompts
