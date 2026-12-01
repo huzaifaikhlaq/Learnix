@@ -1,6 +1,6 @@
 # Learnix V2
 
-Learnix is a pnpm monorepo with a Next.js BFF owned by Antigravity, an Nginx API gateway, and four Node.js/Express/TypeScript services. Identity, Core, Media, and Billing each own a separate PostgreSQL database and Prisma migration history. Redis is shared for service runtime work and BullMQ.
+Learnix is a pnpm monorepo with a Next.js BFF , an Nginx API gateway, and four Node.js/Express/TypeScript services. Identity, Core, Media, and Billing each own a separate PostgreSQL database and Prisma migration history. Redis is shared for service runtime work and BullMQ.
 
 The current backend foundation includes all four service health endpoints, the local Compose network, isolated databases and roles, the explicit Nginx route allowlist, shared Zod contracts, a v1 OpenAPI document, and the Identity service authentication lifecycle. Core, Media, and Billing currently expose health endpoints only. Their business routes and workers are implemented in later plan phases. No frontend pages or apps/web files are included; Antigravity owns those.
 
