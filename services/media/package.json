@@ -10,10 +10,12 @@
     "test": "vitest run src",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prisma:generate": "prisma generate --schema prisma/schema.prisma",
-    "db:migrate": "prisma migrate deploy --schema prisma/schema.prisma"
+    "db:migrate": "prisma migrate deploy --schema prisma/schema.prisma",
+    "db:seed:demo": "tsx src/seed-demo.ts"
   },
   "dependencies": {
     "@learnix/contracts": "workspace:*",
+    "@learnix/demo-fixtures": "workspace:*",
     "@learnix/service-kit": "workspace:*",
     "@prisma/client": "6.19.3",
     "bullmq": "6.7.10",

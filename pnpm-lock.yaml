@@ -115,6 +115,15 @@ importers:
         specifier: 3.25.76
         version: 3.25.76
 
+  packages/demo-fixtures:
+    devDependencies:
+      '@types/node':
+        specifier: 22.19.1
+        version: 22.19.1
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   packages/service-kit:
     dependencies:
       express:
@@ -139,6 +148,9 @@ importers:
       '@learnix/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@learnix/demo-fixtures':
+        specifier: workspace:*
+        version: link:../../packages/demo-fixtures
       '@learnix/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
@@ -182,6 +194,9 @@ importers:
       '@learnix/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@learnix/demo-fixtures':
+        specifier: workspace:*
+        version: link:../../packages/demo-fixtures
       '@learnix/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
@@ -225,6 +240,9 @@ importers:
       '@learnix/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@learnix/demo-fixtures':
+        specifier: workspace:*
+        version: link:../../packages/demo-fixtures
       '@learnix/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
@@ -280,6 +298,9 @@ importers:
       '@learnix/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@learnix/demo-fixtures':
+        specifier: workspace:*
+        version: link:../../packages/demo-fixtures
       '@learnix/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit

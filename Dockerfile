@@ -16,6 +16,7 @@ COPY apps/web/package.json apps/web/package.json
 
 # Shared packages
 COPY packages/contracts/package.json packages/contracts/package.json
+COPY packages/demo-fixtures/package.json packages/demo-fixtures/package.json
 COPY packages/service-kit/package.json packages/service-kit/package.json
 
 # Backend services
